@@ -1,187 +1,118 @@
-# Better Youtube Subscriptions (BYS)
+# Better YouTube Subscriptions
 
-A Netflix-style YouTube subscription manager as a browser extension.
+A Chrome extension that lets you build your own YouTube subscription feed. Organize channels into lists and browse recent uploads.
+
+**Stack:** React 18 · React Router · Vite · Tailwind CSS · YouTube Data API v3 · Chrome MV3
 
 ---
 
-## Get a YouTube API Key (free, ~5 mins)
+## Features
 
-**Your API key is safe to use here.** All data — including your key — is stored locally in `chrome.storage.local` inside your browser. Nothing leaves your machine, no server is involved, and no Google sign-in is required.
+- Create multiple lists to group channels however you want
+- Horizontal scroll rows per channel, sorted by upload date
+- Shorts are automatically filtered out (anything under 3 minutes)
+- Add channels by name, @handle, URL, or channel ID
+- Side panel accessible from the toolbar without leaving your current tab
+- Everything stored in `chrome.storage.local`, nothing sent anywhere
 
-1. Go to [console.cloud.google.com](https://console.cloud.google.com)
-2. Create a new project
-3. Search for **"YouTube Data API v3"** → Enable it
-4. Go to **Credentials** → **Create Credentials** → **API Key**
-5. Copy the key — you'll paste it into the app on first launch
+---
+
+## How it works
+
+State is managed with React Context and `useReducer`. On load the app pulls saved lists and the API key from Chrome storage, and writes back any time something changes.
+
+The YouTube API utility handles channel search, resolving channels from different input formats (URL, @handle, ID), and fetching recent uploads. Video durations are batched into a single API call to keep quota usage low.
+
+There's a thin storage wrapper around `chrome.storage.local` that falls back to `localStorage` when running outside the extension, so the app works in a normal browser tab during development.
+
+Built as a Manifest V3 extension with a background service worker and a side panel. Vite is set up with two entry points; one for the side panel and one for the new tab page.
 
 ---
 
 ## Setup
 
-### Windows
+You'll need a free YouTube Data API key. It's stored locally in your browser and never leaves your machine.
 
-#### 1. Install Node.js
+1. Go to [console.cloud.google.com](https://console.cloud.google.com), create a project, enable **YouTube Data API v3**, and grab an API key from **Credentials**.
 
-Download and run the installer from [nodejs.org](https://nodejs.org) (LTS version). This installs both `node` and `npm`.
+Then pick your OS:
 
-#### 2. Build the extension
+<details>
+<summary><strong>Windows</strong></summary>
 
-Open **Command Prompt** or **PowerShell** and run:
-
+1. Install Node.js (LTS) from [nodejs.org](https://nodejs.org)
+2. Open Command Prompt or PowerShell:
 ```bat
-cd %USERPROFILE%\better-youtube-subscriptions
+cd %USERPROFILE%\Better-Youtube-Subscriptions
 npm install
 npm run build
 ```
+3. Go to `brave://extensions` → turn on **Developer mode** → **Load unpacked** → select the `dist/` folder
+4. Open a new tab and enter your API key
 
-This creates a `dist/` folder — that's your extension.
+</details>
 
-#### 3. Load in Brave (or Chrome)
+<details>
+<summary><strong>Linux</strong></summary>
 
-1. Open Brave and go to `brave://extensions`
-2. Toggle **Developer mode** on (top right)
-3. Click **Load unpacked**
-4. Navigate to `better-youtube-subscriptions\dist` and select it
-5. The extension is now installed!
-
-#### 4. First launch
-
-Open a new tab. You'll be prompted to enter your YouTube API key. Paste it in and click **Get started**.
-
----
-
-### Linux
-
-#### 1. Install dependencies
-
-**Ubuntu / Debian:**
 ```bash
+# Ubuntu/Debian
 sudo apt update && sudo apt install nodejs npm
-```
 
-**Arch / Steam Deck:**
-```bash
-sudo pacman -Syu
+# Arch / Steam Deck
 sudo pacman -S nodejs npm
-```
 
-**Fedora:**
-```bash
+# Fedora
 sudo dnf install nodejs npm
 ```
 
-#### 2. Build the extension
-
 ```bash
-cd ~/better-youtube-subscriptions
+cd ~/Better-Youtube-Subscriptions
 npm install
 npm run build
 ```
 
-This creates a `dist/` folder — that's your extension.
+Go to `brave://extensions` → turn on **Developer mode** → **Load unpacked** → select the `dist/` folder. Open a new tab and enter your API key.
 
-#### 3. Load in Brave (or Chrome)
+</details>
 
-1. Open Brave and go to `brave://extensions`
-2. Toggle **Developer mode** on (top right)
-3. Click **Load unpacked**
-4. Navigate to `~/better-youtube-subscriptions/dist` and select it
-5. The extension is now installed!
-
-#### 4. First launch
-
-Open a new tab. You'll be prompted to enter your YouTube API key. Paste it in and click **Get started**.
-
----
-
-### macOS
-
-#### 1. Install Node.js
-
-Option A — download the installer from [nodejs.org](https://nodejs.org) (LTS version).
-
-Option B — use Homebrew:
-```bash
-brew install node
-```
-
-#### 2. Build the extension
-
-Open **Terminal** and run:
+<details>
+<summary><strong>macOS</strong></summary>
 
 ```bash
-cd ~/better-youtube-subscriptions
+brew install node   # or grab the installer from nodejs.org
+cd ~/Better-Youtube-Subscriptions
 npm install
 npm run build
 ```
 
-This creates a `dist/` folder — that's your extension.
+Go to `brave://extensions` → turn on **Developer mode** → **Load unpacked** → select the `dist/` folder. Open a new tab and enter your API key.
 
-#### 3. Load in Brave (or Chrome)
-
-1. Open Brave and go to `brave://extensions`
-2. Toggle **Developer mode** on (top right)
-3. Click **Load unpacked**
-4. Navigate to `~/better-youtube-subscriptions/dist` and select it
-5. The extension is now installed!
-
-#### 4. First launch
-
-Open a new tab. You'll be prompted to enter your YouTube API key. Paste it in and click **Get started**.
+</details>
 
 ---
 
-## Usage
-
-- **New tab** → full app with your lists, Netflix-style video scrollers
-- **Extension icon** → opens the side panel for quick access
-- **Create a list** → name it, add channels by search, @handle, or URL
-- **Click a video** → opens it on YouTube in a new tab
-- **Click a channel name** → goes to their YouTube channel page
-
----
-
-## Iterating / making changes
-
-Edit files in `src/`, then rebuild:
-
-```bash
-npm run build
-```
-
-Then in `brave://extensions`, click the **refresh icon** on the BYS card.
-
----
-
-## File structure
+## Project structure
 
 ```
 src/
-  App.jsx               Main new tab app with routing
-  SidePanel.jsx         Side panel component
+  App.jsx                 Routing and app shell
+  SidePanel.jsx           Side panel entry
   context/
-    ListsContext.jsx    Global state (lists + API key)
+    ListsContext.jsx       Global state (useReducer + chrome.storage sync)
   pages/
-    Home.jsx            Lists overview
-    ListPage.jsx        Netflix-style channel rows
-    ListEditor.jsx      Add/remove channels, rename list
-    Search.jsx          Search across lists and channels
-    Settings.jsx        API key setup
+    Home.jsx               Lists overview
+    ListPage.jsx           Channel rows
+    ListEditor.jsx         Create / edit lists, add channels
+    Search.jsx             Channel search
+    Settings.jsx           API key
   components/
-    Navbar.jsx          Top navigation bar
-    ChannelRow.jsx      Horizontal video scroll row
-    VideoCard.jsx       Individual video thumbnail card
-    ChannelSearch.jsx   Channel search/add component
-    ListCard.jsx        List preview card
+    ChannelRow.jsx         Horizontal scroll row
+    VideoCard.jsx          Video thumbnail + metadata
+    ChannelSearch.jsx      Channel search input
+    ListCard.jsx           List preview card
+    Navbar.jsx             Top nav
   utils/
-    youtube.js          YouTube API calls
-    storage.js          chrome.storage wrapper
-  styles/
-    index.css           Global styles + CSS variables
+    youtube.js             YouTube API calls
+    storage.js             chrome.storage wrapper
 ```
-
----
-
-## Notes
-
-- The YouTube Data API free tier gives 10,000 units/day, plenty for personal use
